@@ -330,8 +330,17 @@ def _expand_ablation(ablation: dict, global_defaults: dict) -> list[dict]:
                 f"sweep.env_args — use one or the other"
             )
 
+    # Track whether ablation-level fields (fixed or swept) override endpoint/model
+    # so we can drop conflicting global defaults, matching [[eval]] behavior.
+    ablation_overrides_endpoint_id = "endpoint_id" in ablation or "endpoint_id" in sweep
+    ablation_overrides_model = "model" in ablation or "model" in sweep
+
     # Fixed fields: global defaults overridden by ablation-level fields
     fixed = {**global_defaults, **ablation}
+    if ablation_overrides_endpoint_id and not ablation_overrides_model:
+        fixed.pop("model", None)
+    if ablation_overrides_model and not ablation_overrides_endpoint_id:
+        fixed.pop("endpoint_id", None)
 
     # Expand cartesian product
     keys = [k for k, _ in dimensions]
