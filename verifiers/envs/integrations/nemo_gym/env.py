@@ -22,6 +22,25 @@ from .utils import (
 )
 
 
+def _resolve_responses_api_models_root() -> Path:
+    """Locate the responses_api_models directory from the nemo-gym installation.
+
+    Works for both PyPI wheel installs (site-packages/responses_api_models/)
+    and editable installs (repo_root/responses_api_models/).
+    """
+    nemo_spec = importlib.util.find_spec("nemo_gym")
+    if nemo_spec and nemo_spec.origin:
+        candidate = Path(nemo_spec.origin).resolve().parent.parent / "responses_api_models"
+        if candidate.exists():
+            return candidate
+
+    raise RuntimeError(
+        "Could not locate responses_api_models from the nemo-gym installation.\n"
+        "Install nemo-gym: pip install 'nemo-gym>=0.2.1'\n"
+        "Or pass policy_model_config explicitly."
+    )
+
+
 class NemoGymEnv(vf.Environment):
     def __init__(
         self,
@@ -78,24 +97,20 @@ class NemoGymEnv(vf.Environment):
             from omegaconf import DictConfig
         except ImportError as exc:
             raise ImportError(
-                "NemoGymEnv currently requires nemo-gym installed as an editable local clone (this will update to support PyPI soon):\n"
-                "  git clone https://github.com/NVIDIA-NeMo/Gym /path/to/Gym\n"
-                "  pip install -e /path/to/Gym"
+                "NemoGymEnv requires nemo-gym: pip install 'nemo-gym>=0.2.1'"
             ) from exc
 
         if self.policy_model_config:
             policy_model_config = self.policy_model_config
         else:
-            responses_spec = importlib.util.find_spec("responses_api_models")
-            if responses_spec and responses_spec.submodule_search_locations:
-                responses_root = Path(next(iter(responses_spec.submodule_search_locations)))
+            responses_root = _resolve_responses_api_models_root()
+            if self.policy_base_url:
                 policy_model_config = str(
-                    responses_root / "vllm_model" / "configs" / "vllm_model_for_training.yaml"
+                    responses_root / "openai_model" / "configs" / "openai_model.yaml"
                 )
             else:
-                raise RuntimeError(
-                    "Could not locate responses_api_models. "
-                    "nemo-gym must be installed as an editable local clone: pip install -e /path/to/Gym (this will update to support PyPI soon)."
+                policy_model_config = str(
+                    responses_root / "vllm_model" / "configs" / "vllm_model_for_training.yaml"
                 )
 
         config = {

@@ -54,8 +54,9 @@ def _resolve_resources_servers_root() -> Path:
             return sibling
 
     raise RuntimeError(
-        "Unable to locate NeMo Gym resources_servers package. "
-        "Install `nemo-gym` or pass `dataset_path` explicitly."
+        "Unable to locate NeMo Gym resources_servers.\n"
+        "Install nemo-gym: pip install 'nemo-gym>=0.2.1'\n"
+        "Or pass dataset_path explicitly."
     )
 
 
